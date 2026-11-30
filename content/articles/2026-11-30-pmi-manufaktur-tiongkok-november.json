@@ -1,0 +1,55 @@
+{
+  "slug": "2026-11-30-pmi-manufaktur-tiongkok-november",
+  "title": "PMI Manufaktur Tiongkok November 2026 Naik Tipis ke 49,4",
+  "excerpt": "PMI manufaktur Tiongkok naik ke 49,4 pada November 2026, tetapi masih di bawah ambang ekspansi. Simak implikasinya bagi perdagangan Asia.",
+  "category": "data-ekonomi",
+  "publishedAt": "2026-11-30",
+  "eventDate": "2026-11-30",
+  "policyStatus": "Rilis indikator survei manufaktur, bukan data volume ekspor aktual",
+  "certainty": "Fakta merujuk sumber bertanggal 2026-11-30. Implikasi dan langkah praktis adalah analisis BECE.",
+  "regions": [
+    "Tiongkok",
+    "Indonesia",
+    "Asia"
+  ],
+  "originalTitle": "11月份制造业采购经理指数有所回升",
+  "sections": [
+    {
+      "heading": "Apa isi rilis PMI?",
+      "paragraphs": [
+        "Badan statistik Tiongkok pada 30 November 2026 melaporkan PMI manufaktur November sebesar 49,4, naik 0,1 poin dari Oktober. Indeks produksi berada di 50,5, sementara indeks pesanan baru berada di 49,4.",
+        "PMI di bawah 50 menunjukkan lebih banyak respon survei mengarah pada pelemahan dibanding perbaikan secara agregat. Angka itu bukan persentase penurunan produksi."
+      ]
+    },
+    {
+      "heading": "Bagaimana kondisi antarindustri?",
+      "paragraphs": [
+        "Indeks manufaktur berteknologi tinggi mencapai 50,9 dan manufaktur peralatan 50,3. Perbedaan ini menunjukkan bahwa kondisi sektor tidak seragam."
+      ]
+    },
+    {
+      "heading": "Potensi dampak perdagangan",
+      "paragraphs": [
+        "Pemasok Indonesia dapat memantau kebutuhan bahan baku sesuai sektor pembeli. Importir juga dapat membandingkan perubahan penawaran dan jadwal produksi. Indikator PMI saja tidak cukup untuk meramalkan harga suatu produk."
+      ]
+    },
+    {
+      "heading": "Langkah praktis",
+      "paragraphs": [
+        "Gunakan https://www.bece.asia/market-intelligence untuk riset pasar lebih lanjut."
+      ],
+      "bullets": [
+        "Bandingkan PMI dengan data perdagangan barang aktual.",
+        "Minta konfirmasi permintaan dan waktu pengiriman dari mitra.",
+        "Jangan mengubah kontrak hanya berdasarkan satu indikator bulanan."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "National Bureau of Statistics of China",
+      "url": "https://www.stats.gov.cn/sj/sjjd/202611/t20261130_1965954.html",
+      "publishedAt": "2026-11-30"
+    }
+  ]
+}
