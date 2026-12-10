@@ -1,0 +1,37 @@
+{
+  "slug": "2026-12-10-bi-prakiraan-penjualan-eceran-november",
+  "title": "BI memperkirakan penjualan eceran November tumbuh 1,2%",
+  "excerpt": "Survei BI memperkirakan penjualan riil naik 1,2% dibanding November 2025. Pada Oktober 2026, pertumbuhan tahunan mencapai 1,5%.",
+  "category": "data-ekonomi",
+  "publishedAt": "2026-12-10",
+  "eventDate": "2026-12-09",
+  "policyStatus": "Rilis statistik",
+  "certainty": "Angka November merupakan prakiraan. Angka Oktober merupakan realisasi survei.",
+  "regions": [
+    "Indonesia"
+  ],
+  "originalTitle": "Survei Penjualan Eceran November 2026",
+  "sections": [
+    {
+      "heading": "Apa yang berubah sejak Oktober?",
+      "paragraphs": [
+        "Bank Indonesia memperkirakan Indeks Penjualan Riil November 2026 mencapai 225,7. Jika prakiraan itu terpenuhi, penjualan eceran tetap tumbuh, dengan laju tahunan sedikit di bawah realisasi Oktober sebesar 1,5%.",
+        "Survei juga memperkirakan penjualan naik 1,2% dibanding Oktober. Meski angkanya sama dengan pertumbuhan tahunan, pembandingnya berbeda. Pada Oktober, kenaikan bulanan tercatat 1,6%."
+      ]
+    },
+    {
+      "heading": "Cara memakai angka survei untuk merencanakan stok",
+      "paragraphs": [
+        "BI menyebut makanan, minuman dan tembakau serta bahan bakar kendaraan sebagai kelompok yang menopang pertumbuhan tahunan. Angka nasional ini mencakup banyak jenis barang.",
+        "Untuk merencanakan stok satu produk, pedagang bisa membandingkan jumlah unit yang terjual pada November tahun ini dan tahun lalu. Pisahkan pesanan karena promosi agar lonjakan sementara tidak menjadi dasar pembelian rutin."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "Bank Indonesia",
+      "url": "https://www.bi.go.id/id/publikasi/ruang-media/news-release/Pages/sp_2826826.aspx",
+      "publishedAt": "2026-12-09"
+    }
+  ]
+}
