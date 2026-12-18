@@ -1,0 +1,66 @@
+{
+  "slug": "2026-12-18-bi-rate-desember-modal-kerja",
+  "title": "BI-Rate Naik Menjadi 6,25 Persen pada Desember 2026, Ini Cara Eksportir dan Importir Menghitung Risiko Biaya Modal Kerja dan Kurs",
+  "excerpt": "Bank Indonesia menaikkan BI-Rate 25 basis poin pada 16 Desember 2026. Pelaku usaha perlu meninjau biaya kredit, arus kas dan risiko kurs.",
+  "category": "data-ekonomi",
+  "publishedAt": "2026-12-18",
+  "eventDate": "2026-12-16",
+  "policyStatus": "Keputusan RDG Bank Indonesia 15–16 Desember 2026",
+  "certainty": "Tinggi: siaran pers resmi Bank Indonesia",
+  "regions": [
+    "Indonesia"
+  ],
+  "originalTitle": "BI-Rate Naik 25 bps menjadi 6,25%: Memperkuat Stabilitas, Mendukung Pertumbuhan Ekonomi",
+  "sections": [
+    {
+      "heading": "Bank Indonesia menaikkan suku bunga kebijakan",
+      "paragraphs": [
+        "Pada 16 Desember 2026, Bank Indonesia mengumumkan kenaikan BI-Rate dari 6,00 menjadi 6,25 persen. Suku bunga Deposit Facility menjadi 5,50 persen dan Lending Facility menjadi 7,00 persen.",
+        "BI mengambil keputusan tersebut untuk mendukung stabilitas rupiah dan menjaga inflasi 2027 dalam sasaran 2,5 persen dengan toleransi satu poin persentase."
+      ]
+    },
+    {
+      "heading": "Dampak terhadap pembiayaan perdagangan",
+      "paragraphs": [
+        "BI-Rate merupakan suku bunga kebijakan, bukan tarif kredit yang langsung berlaku pada semua nasabah. Dampaknya terhadap biaya pinjaman bergantung pada kontrak, kebijakan bank dan waktu penyesuaian bunga.",
+        "Eksportir yang membiayai produksi sebelum menerima pembayaran perlu memeriksa kebutuhan kas. Importir juga perlu memperhitungkan kewajiban valuta asing yang jatuh tempo. Kenaikan suku bunga tidak menjamin rupiah menguat."
+      ]
+    },
+    {
+      "heading": "Simulasi biaya modal kerja",
+      "paragraphs": [
+        "Sebagai ilustrasi, pinjaman Rp100 juta selama tiga bulan dengan bunga tahunan 10 persen menghasilkan biaya bunga sederhana Rp2,5 juta. Jika bunga kredit benar-benar naik menjadi 10,25 persen, biaya menjadi Rp2.562.500. Selisihnya Rp62.500, sebelum biaya administrasi dan ketentuan bank.",
+        "Untuk transaksi USD10.000, perubahan kurs Rp100 per dolar mengubah nilai rupiah transaksi sebesar Rp1 juta. Bandingkan risiko kurs dengan risiko bunga sebelum menetapkan harga jual."
+      ]
+    },
+    {
+      "heading": "Langkah praktis bagi UMKM",
+      "paragraphs": [
+        "Susun proyeksi kas berdasarkan jadwal produksi, pengiriman dan pembayaran. Gunakan beberapa skenario kurs dan bunga, bukan satu perkiraan saja."
+      ],
+      "bullets": [
+        "Periksa apakah bunga kredit tetap atau mengambang.",
+        "Tanyakan biaya pembiayaan perdagangan secara lengkap kepada bank.",
+        "Sesuaikan masa berlaku penawaran harga dengan risiko kurs.",
+        "Pertimbangkan uang muka atau pembayaran bertahap sesuai kesepakatan pembeli."
+      ]
+    },
+    {
+      "heading": "Gunakan data perdagangan sebagai pelengkap",
+      "paragraphs": [
+        "Untuk menilai permintaan pasar, baca juga https://www.bece.asia/artikel/2026-12-17-perdagangan-jepang-november. Data perdagangan membantu menguji peluang penjualan, sedangkan simulasi pembiayaan membantu menguji kelayakan pesanan."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "Bank Indonesia, siaran pers RDG Desember 2026",
+      "url": "https://www.bi.go.id/id/publikasi/ruang-media/news-release/Pages/sp_2827126.aspx",
+      "publishedAt": "2026-12-16"
+    },
+    {
+      "name": "Bank Indonesia, indikator BI-Rate",
+      "url": "https://www.bi.go.id/id/statistik/indikator/bi-rate.aspx"
+    }
+  ]
+}
