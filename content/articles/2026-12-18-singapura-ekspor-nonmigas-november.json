@@ -1,0 +1,63 @@
+{
+  "slug": "2026-12-18-singapura-ekspor-nonmigas-november",
+  "title": "Ekspor Domestik Nonmigas Singapura Tumbuh 28,3 Persen pada November 2026, Ini Cara UMKM Indonesia Menilai Peluang Rantai Pasok Asia",
+  "excerpt": "Ekspor domestik nonmigas Singapura naik 28,3 persen pada November 2026. UMKM Indonesia perlu memeriksa permintaan produk dan kebutuhan distributor.",
+  "category": "data-ekonomi",
+  "publishedAt": "2026-12-18",
+  "eventDate": "2026-12-17",
+  "policyStatus": "Rilis statistik perdagangan, bukan perubahan regulasi",
+  "certainty": "Tinggi: statistik resmi Singapura dan laporan CNA",
+  "regions": [
+    "Singapura",
+    "Indonesia",
+    "Asia"
+  ],
+  "originalTitle": "Singapore's External Trade, Nov 2026",
+  "sections": [
+    {
+      "heading": "Pertumbuhan ekspor berbeda antar sektor",
+      "paragraphs": [
+        "Singapore Department of Statistics mencatat ekspor domestik nonmigas November 2026 sebesar S$21,43 miliar, naik 28,3 persen dibanding November 2025. Pertumbuhan tahunan Oktober mencapai 79,8 persen.",
+        "CNA pada 17 Desember melaporkan bahwa ekspor domestik elektronik tumbuh 149,2 persen, sementara kelompok nonelektronik turun 10,2 persen. Perbedaan ini menunjukkan pentingnya membaca data berdasarkan kelompok barang."
+      ]
+    },
+    {
+      "heading": "Bedakan ekspor domestik dan ekspor ulang",
+      "paragraphs": [
+        "Ekspor domestik nonmigas tidak sama dengan seluruh ekspor Singapura. Statistik resmi juga mencatat ekspor ulang sebesar S$64,44 miliar pada November. Singapura berperan sebagai pusat distribusi regional, sehingga pemasok perlu mengetahui apakah pembeli menjual barang di pasar setempat atau meneruskannya ke negara lain.",
+        "Kenaikan ekspor Singapura tidak otomatis berarti permintaan terhadap semua produk Indonesia meningkat. Periksa data impor untuk kode HS produk yang ditawarkan dan negara asal pemasok."
+      ]
+    },
+    {
+      "heading": "Peluang bagi pemasok Indonesia",
+      "paragraphs": [
+        "Pelaku usaha dapat menguji kebutuhan distributor untuk komponen industri, kemasan atau jasa pendukung produksi. Ini merupakan hipotesis peluang, bukan bukti adanya pesanan. Untuk produk pangan dan kerajinan, gunakan data permintaan sektoral yang sesuai, bukan angka pertumbuhan elektronik."
+      ],
+      "bullets": [
+        "Tentukan kode HS dan spesifikasi produk.",
+        "Bandingkan nilai serta volume impor selama beberapa bulan.",
+        "Tanyakan tujuan akhir barang dan persyaratan mutu kepada calon pembeli.",
+        "Hitung biaya pengiriman, margin distributor dan kebutuhan modal kerja sebelum memberikan penawaran."
+      ]
+    },
+    {
+      "heading": "Uji kelayakan pesanan",
+      "paragraphs": [
+        "Sebagai ilustrasi, jika biaya produk Rp80.000 per unit dan biaya pengiriman serta penanganan Rp15.000, harga pokok sebelum biaya lain mencapai Rp95.000. Penawaran Rp110.000 menyisakan Rp15.000 sebelum pajak, biaya pembiayaan dan risiko kurs. Gunakan biaya aktual untuk menentukan margin.",
+        "Baca juga analisis pasar regional di https://www.bece.asia/artikel/2026-12-11-perdagangan-tiongkok-asean-november untuk membandingkan arah perdagangan Asia."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "Singapore Department of Statistics, Merchandise Trade",
+      "url": "https://www.singstat.gov.sg/find-data/explore-data-themes/trade-investment/merchandise-trade",
+      "publishedAt": "2026-12-17"
+    },
+    {
+      "name": "CNA, laporan ekspor nonmigas November",
+      "url": "https://www.channelnewsasia.com/singapore/nodx-november-rise-ai-demand-electronics-growth-6721676",
+      "publishedAt": "2026-12-17"
+    }
+  ]
+}
