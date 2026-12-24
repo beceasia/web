@@ -1,0 +1,22 @@
+{
+  "name": "3956 AI OFFICE",
+  "short_name": "3956 Agent",
+  "id": "/office",
+  "scope": "/office",
+  "start_url": "/office",
+  "display": "standalone",
+  "background_color": "#040b14",
+  "theme_color": "#020337",
+  "icons": [
+    {
+      "src": "/office/3956-corp-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/office/3956-corp-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
