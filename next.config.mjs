@@ -15,6 +15,11 @@ const nextConfig = {
           { key: "Content-Security-Policy", value: "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; upgrade-insecure-requests" },
         ],
       },
+      // WebAssembly only for the local audio converter and its engine worker.
+      ...["/apps/audio-converter", "/:locale(en|zh)/apps/audio-converter", "/audio-engine/:path*"].map(source => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; upgrade-insecure-requests" }],
+      })),
       {
         source: "/api/:path*",
         headers: [

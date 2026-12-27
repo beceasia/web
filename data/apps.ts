@@ -22,6 +22,23 @@ export type AppItem = {
 
 export const apps: AppItem[] = [
   {
+    slug: "audio-converter",
+    name: { en: "Audio Converter", id: "Audio Converter", zh: "音频转换器" },
+    tagline: { en: "Convert audio and extract it from local videos.", id: "Konversi audio dan ambil suara dari video lokal.", zh: "转换音频与提取本地视频音轨。" },
+    description: { en: "Browser-local audio conversion, trimming, quality and channel settings. No file upload.", id: "Konversi audio di browser, potong durasi, atur kualitas dan kanal. Tanpa unggah file.", zh: "浏览器本地转换、裁剪、质量及声道设置，无需上传文件。" },
+    category: "Productivity",
+    status: "beta",
+    region: "Global",
+    scope: "Local Media Utility",
+    url: "/apps/audio-converter",
+    featured: false,
+    tags: ["audio", "video", "converter", "mp3", "wav", "flac", "m4a", "extract audio", "konversi", "potong audio"],
+    utilities: { en: ["Convert audio", "Extract audio", "Trim"], id: ["Konversi audio", "Ambil audio video", "Potong durasi"], zh: ["音频转换", "提取音频", "裁剪"] },
+    lastUpdated: "2026-12-28",
+    officialStatus: "community-built"
+  },
+
+  {
     slug: "procurement-workflow",
     name: { en: "Procurement Workflow", id: "Aplikasi Pengadaan" },
     tagline: { en: "Document numbering, procurement filing, and automated document generation.", id: "Penomoran, arsip dokumen, dan generate dokumen pengadaan otomatis." },

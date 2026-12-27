@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { AudioConverterClient } from "@/components/audio-converter-client";
 import { AppDetailContent } from "@/components/app-detail-content";
 import { PageShell } from "@/components/page-shell";
 import { apps, type Locale } from "@/data/apps";
@@ -19,7 +20,7 @@ export default async function LocalizedAppDetailPage({ params }: { params: Promi
   const locale = resolveLocale(rawLocale);
   return (
     <PageShell locale={locale} currentPath={`/${locale}/apps/${slug}`}>
-      <AppDetailContent locale={locale} slug={slug} />
+      {slug === "audio-converter" ? <AudioConverterClient locale={locale} /> : <AppDetailContent locale={locale} slug={slug} />}
     </PageShell>
   );
 }

@@ -8,9 +8,13 @@
     "start": "next start",
     "lint": "eslint .",
     "privacy:audit": "node scripts/privacy-audit.mjs",
-    "privacy:audit:strict": "node scripts/privacy-audit.mjs --strict"
+    "privacy:audit:strict": "node scripts/privacy-audit.mjs --strict",
+    "prebuild": "node scripts/prepare-audio-engine.mjs",
+    "predev": "node scripts/prepare-audio-engine.mjs"
   },
   "dependencies": {
+    "@ffmpeg/core": "0.13.0",
+    "@ffmpeg/ffmpeg": "0.13.0",
     "@tailwindcss/postcss": "latest",
     "clsx": "latest",
     "framer-motion": "latest",

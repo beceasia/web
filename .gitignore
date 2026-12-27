@@ -11,3 +11,6 @@ yarn-error.log*
 pnpm-debug.log*
 btki_chm_extract/
 btki-inline-check.js
+
+# Generated from pinned encoder dependencies
+/public/audio-engine/
