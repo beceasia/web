@@ -1,3 +1,4 @@
+import { DocumentScannerClient } from "@/components/document-scanner-client";
 import { notFound } from "next/navigation";
 import { AudioConverterClient } from "@/components/audio-converter-client";
 import { AppDetailContent } from "@/components/app-detail-content";
@@ -20,7 +21,7 @@ export default async function LocalizedAppDetailPage({ params }: { params: Promi
   const locale = resolveLocale(rawLocale);
   return (
     <PageShell locale={locale} currentPath={`/${locale}/apps/${slug}`}>
-      {slug === "audio-converter" ? <AudioConverterClient locale={locale} /> : <AppDetailContent locale={locale} slug={slug} />}
+      {slug === "document-scanner" ? <DocumentScannerClient locale={locale} /> : slug === "audio-converter" ? <AudioConverterClient locale={locale} /> : <AppDetailContent locale={locale} slug={slug} />}
     </PageShell>
   );
 }

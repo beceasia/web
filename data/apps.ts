@@ -22,6 +22,23 @@ export type AppItem = {
 
 export const apps: AppItem[] = [
   {
+    slug: "document-scanner",
+    name: { en: "Document Scanner", id: "Pemindai Dokumen", zh: "文档扫描器" },
+    tagline: { en: "Straighten document photos and create multi-page PDFs locally.", id: "Luruskan foto dokumen dan buat PDF multi-halaman secara lokal.", zh: "本地矫正文档照片并生成多页 PDF。" },
+    description: { en: "Local image import, perspective crop, rotate, filter and export to PDF or JPEG/PNG. No file uploads.", id: "Impor atau ambil foto, crop perspektif, rotasi, filter dan ekspor PDF/JPG/PNG tanpa unggah.", zh: "本地导入图片、透视裁剪、旋转、滤镜和导出，无需上传。" },
+    category: "Document Workflow",
+    status: "beta",
+    region: "Global",
+    scope: "Document Utility",
+    url: "/apps/document-scanner",
+    featured: false,
+    tags: ["scanner","document","photo","PDF","scan","pindai","crop","JPEG","PNG"],
+    utilities: { en: ["Perspective correction","Multi-page PDF","Local image filters"], id: ["Crop perspektif","PDF multi-halaman","Filter gambar lokal"], zh: ["透视矫正","多页 PDF","本地滤镜"] },
+    lastUpdated: "2026-12-28",
+    officialStatus: "community-built"
+  },
+
+  {
     slug: "audio-converter",
     name: { en: "Audio Converter", id: "Audio Converter", zh: "音频转换器" },
     tagline: { en: "Convert audio and extract it from local videos.", id: "Konversi audio dan ambil suara dari video lokal.", zh: "转换音频与提取本地视频音轨。" },

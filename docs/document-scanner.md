@@ -1,0 +1,42 @@
+# Document Scanner / Pemindai Dokumen (beta)
+BECE independent browser-native scanner: /apps/document-scanner.
+Feature inspiration: OpenScan Android (Apache-2.0; Alexey Grigorev),
+https://github.com/alexeygrigorev/openscan ; no code, branding, screenshot,
+ML Kit, binaries or data from that repository were reused. No new dependency.
+Browser Canvas decodes/re-encodes allowed raster images, estimates bright
+rectangular paper corners, applies manually revisable projective geometry,
+filters and rotations, and writes an image-only PDF (no text layer, OCR,
+cloud processing or metadata copied). Camera uses native local file picker
+with capture hint; no direct getUserMedia or device permission requests.
+
+Security and capacity: allowlisted raster signatures (JPEG/PNG/WebP; no
+SVG, PDF, HTML, remote URL, HEIC or animated WebP); dimensions checked
+before decode, 24.5 MP / 12 MB file, 60 MB per batch, 12 pages total,
+source long-side 2200 px and export 1800 px, fixed locally computed PDF
+objects with offsets, no file or name in network requests or local storage.
+Object URLs revoked at delete, reset, result invalidation and unmount.
+Existing site CSP/permissions policy remains unchanged.
+
+Run `node --experimental-strip-types scripts/test-document-scanner.mjs`
+with Node 24+ for geometry, header and PDF checks. Run `npm ci` and
+`npm run build`. Use only synthetic test photos, never official documents.
+
+Local browser QA on Chromium, mobile-size 390px:
+- existing /apps catalog → scanner; three fake photos import;
+- detected 4 corners match a known skewed paper within 45/1000 normalized
+  coordinates; actual touch drag via CDP and keyboard corner adjust;
+- four filters, preview, rotate, reorder and delete; two-page PDF and
+  selected JPEG/PNG downloads, filename with Indonesian Unicode;
+- independent pdfinfo + pdftoppm confirmed two A4 pages in requested order;
+  JPG/PNG safe dimensions, no EXIF; white-background full-frame fallback;
+- corrupt JPEG/SVG reject, valid WebP/PNG import; 0 POST requests,
+  0 external requests and 0 page exceptions.
+Physical iPhone/Android camera-picker behaviour, upper memory limit and
+arbitrary document images are not guaranteed; manual correction is required.
+
+Extra mobile checks: 320/375/390/430/1280 CSS pixels had no horizontal
+overflow; synthetic input through camera-associated file picker passed
+(physical camera not tested). Oversized raw bytes and forged oversized
+PNG dimensions rejected before browser decode, and 13-page batch rejected.
+Fixed consultation bubble hidden only on scanner routes to prevent
+covering crop handles; site header/footer links remain.

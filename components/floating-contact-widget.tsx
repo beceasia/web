@@ -54,6 +54,9 @@ export function FloatingContactWidget() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
+  // The fixed contact bubble can cover scanner crop handles on small screens.
+  // Header/footer contact links still remain; all other routes are unchanged.
+  if (/^\/(?:en\/|zh\/)?apps\/document-scanner\/?$/.test(pathname)) return null;
   return (
     <aside
       className="fixed bottom-4 right-4 z-[90] flex flex-col items-end gap-3 pb-[env(safe-area-inset-bottom)]"
