@@ -22,6 +22,17 @@ export type AppItem = {
 
 export const apps: AppItem[] = [
   {
+    slug: "bece-drop",
+    name: { en: "BECE Drop", id: "BECE Drop", zh: "BECE Drop" },
+    tagline: { en: "Send files directly between devices on the same network.", id: "Kirim file langsung antar perangkat di jaringan yang sama.", zh: "在同一网络中直接传输文件。" },
+    description: { en: "Private QR pairing and encrypted browser-to-browser file transfer. No file server or account.", id: "Pasangan QR pribadi dan transfer file terenkripsi antar browser. Tanpa server file atau akun.", zh: "私密二维码配对及浏览器间加密文件传输，无需账号或文件服务器。" },
+    category: "Productivity", status: "beta", region: "Global", scope: "Local File Transfer",
+    url: "/apps/bece-drop", featured: false,
+    tags: ["file","transfer","drop","QR","WebRTC","iPhone","Windows","AirDrop","kirim file"],
+    utilities: { en: ["Private QR pairing","Direct transfer","No server storage"], id: ["Pasangan QR pribadi","Transfer langsung","Tanpa penyimpanan server"], zh: ["私密二维码配对","直接传输","无服务器存储"] },
+    lastUpdated: "2026-12-28", officialStatus: "community-built"
+  },
+  {
     slug: "document-scanner",
     name: { en: "Document Scanner", id: "Pemindai Dokumen", zh: "文档扫描器" },
     tagline: { en: "Straighten document photos and create multi-page PDFs locally.", id: "Luruskan foto dokumen dan buat PDF multi-halaman secara lokal.", zh: "本地矫正文档照片并生成多页 PDF。" },

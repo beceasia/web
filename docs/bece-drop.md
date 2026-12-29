@@ -1,0 +1,12 @@
+# BECE Drop (beta)
+Independent WebRTC app for two trusted devices on one permitted local network. Inspiration only: PairDrop (GPL-3.0, https://github.com/schlagmichdoch/PairDrop) and LocalSend (https://github.com/localsend/localsend). No implementation copied. QR dependencies: qrcode 1.5.4 (MIT), jsQR 1.4.0 (Apache-2.0), @types/qrcode 1.5.6 (MIT). Licenses bundled in public/bece-drop-notices.txt.
+
+1. Open /apps/bece-drop on both devices; connect to the same Wi-Fi or permitted hotspot.
+2. On A create invitation, on B join and scan its QR. On A scan B's answer QR. Clipboard/manual token and QR photo fallback are available.
+3. Compare 8-character verification codes on both screens and confirm on both. Never share pairing tokens with others. Pairing tokens contain only SDP/ICE plus random session ID and 5-minute expiry.
+4. On either device choose up to 10 files (64 MiB/file), send individually, explicitly approve on the receiver. Download or use native Share (if supported); clear received file from session before receiving another.
+5. Keep both pages open and device screens awake. Cancelling an active transfer closes the peer session to avoid partial data/replay. Refreshing or closing loses the in-memory session; original files unchanged.
+
+No signaling backend, TURN, STUN, accounts, uploads, logging, or file persistence. Reliable ordered DTLS/SCTP WebRTC DataChannel only. Browser negotiates host candidates, no public rooms or servers. Strict token size/expiry/version/SDP data-channel check, recipient acceptance, chunk length and declared size bounds, protocol state and timeout, filename/type sanitization, memory caps, backpressure, object URL revoke. QR camera starts only on request and stops on match, close, error or navigation. Do not use on untrusted networks for sensitive documents without organizational authorization. No malware scanner. Some browsers/networks block direct connectivity; do not disable firewall. The website itself needs internet access to load, and cross-network transfer is not supported. Physical iOS device behavior and hotspot/network isolation require user-device validation. Downloads are generic binary to prevent active MIME preview; the original MIME label is kept, native share uses it. No file data in QR codes.
+
+Browser test fixtures synthetic only. Documented limitations: one in-flight file, one in-memory received file; no resume or background transfer; explicit download/share.

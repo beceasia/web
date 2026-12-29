@@ -15,6 +15,8 @@ const nextConfig = {
           { key: "Content-Security-Policy", value: "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; upgrade-insecure-requests" },
         ],
       },
+      // Camera access only for local BECE Drop QR scanning; never microphone.
+      ...["/apps/bece-drop", "/:locale(en|zh)/apps/bece-drop"].map(source => ({source, headers: [{key:"Permissions-Policy",value:"camera=(self), microphone=(), geolocation=(), browsing-topics=()"}]})),
       // WebAssembly only for the local audio converter and its engine worker.
       ...["/apps/audio-converter", "/:locale(en|zh)/apps/audio-converter", "/audio-engine/:path*"].map(source => ({
         source,

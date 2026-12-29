@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { encodeToken,decodeToken,newId,validateFileInfo,safeName,safeMime,MAX_FILE,PAIR_TTL } from "../lib/bece-drop.ts";
+const id=newId();
+assert.match(id,/^[A-Za-z0-9_-]{22}$/);
+const t={v:1,id,expires:Date.now()+PAIR_TTL,type:"offer",sdp:"v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\na=fingerprint:sha-256 "+Array(32).fill("AB").join(":")+"\r\na=candidate:1 1 UDP 1 192.168.1.2 12345 typ host\r\n"};
+assert.deepEqual(await decodeToken(await encodeToken(t)),t);
+for(const bad of [{...t,expires:Date.now()-1},{...t,id:"bad"},{...t,v:2},{...t,sdp:t.sdp+"m=video 9 UDP/TLS/RTP/SAVPF 96\r\n"},{...t,sdp:t.sdp.replace("typ host","typ relay")}]) await assert.rejects(async()=>decodeToken(await encodeToken(bad)));
+await assert.rejects(()=>decodeToken("BD1.!!!"));
+await assert.rejects(()=>decodeToken("BD1."+"A".repeat(24000)));
+assert.equal(safeName("../a<b>\u0000.txt"),"_a_b__.txt");
+assert.equal(safeMime("text/html;script"),"application/octet-stream");
+const m={id,name:"File Indonesia-é.txt",size:MAX_FILE,mime:"text/plain"};
+assert.deepEqual(validateFileInfo(m),m);
+for(const bad of [{...m,size:-1},{...m,size:MAX_FILE+1},{...m,size:0.5},{...m,id:"bad"},{...m,name:"A".repeat(251)}])assert.throws(()=>validateFileInfo(bad));
+console.log("PASS: token round-trip, expiration, invalid ID/version/media/relay, malformed/oversize token, filename/MIME, bounds and size validation.");

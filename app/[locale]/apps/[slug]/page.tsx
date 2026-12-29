@@ -1,3 +1,4 @@
+import { BeceDropClient } from "@/components/bece-drop-client";
 import { DocumentScannerClient } from "@/components/document-scanner-client";
 import { notFound } from "next/navigation";
 import { AudioConverterClient } from "@/components/audio-converter-client";
@@ -21,7 +22,7 @@ export default async function LocalizedAppDetailPage({ params }: { params: Promi
   const locale = resolveLocale(rawLocale);
   return (
     <PageShell locale={locale} currentPath={`/${locale}/apps/${slug}`}>
-      {slug === "document-scanner" ? <DocumentScannerClient locale={locale} /> : slug === "audio-converter" ? <AudioConverterClient locale={locale} /> : <AppDetailContent locale={locale} slug={slug} />}
+      {slug === "bece-drop" ? <BeceDropClient locale={locale} /> : slug === "document-scanner" ? <DocumentScannerClient locale={locale} /> : slug === "audio-converter" ? <AudioConverterClient locale={locale} /> : <AppDetailContent locale={locale} slug={slug} />}
     </PageShell>
   );
 }
