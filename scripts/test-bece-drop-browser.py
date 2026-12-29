@@ -13,12 +13,14 @@ def qr_payload(p):
 def wait(p,s):p.get_by_text(s,exact=True).first.wait_for(timeout=30000)
 def pair(a,b):
     button(a,"Buat undangan").click(); a.get_by_test_id("output-code").wait_for(timeout=20000)
+    assert "Menunggu QR jawaban" in a.get_by_test_id("pair-stage").inner_text()
     button(b,"Masuk dengan kode").click()
     # QR file decode path, no clipboard messaging or server.
     b.locator('input[accept="image/*"]').set_input_files(qr_payload(a))
     b.wait_for_function("document.querySelector('[data-testid=input-code]')?.value.startsWith('BD1')")
     assert b.get_by_test_id("input-code").input_value()==token(a)
     button(b,"Sambungkan").click(); b.get_by_test_id("output-code").wait_for(timeout=20000)
+    assert "Pindai QR jawaban" in b.get_by_test_id("pair-stage").inner_text()
     a.locator('input[accept="image/*"]').set_input_files(qr_payload(b))
     a.wait_for_function("document.querySelector('[data-testid=input-code]')?.value.startsWith('BD1')")
     assert a.get_by_test_id("input-code").input_value()==token(b)
