@@ -40,3 +40,17 @@ overflow; synthetic input through camera-associated file picker passed
 PNG dimensions rejected before browser decode, and 13-page batch rejected.
 Fixed consultation bubble hidden only on scanner routes to prevent
 covering crop handles; site header/footer links remain.
+
+## BECE Scanner standalone PWA
+Canonical entry: /scanner (old /apps/document-scanner and locale entries
+remain fully functional and link to the installable scanner). Manifest has
+distinct app identity, start URL and narrow scope; PNG/maskable/touch icons.
+iOS Safari requires system Share → Add to Home Screen; Chromium's install
+prompt is available only when the browser offers it.
+The scanner service worker uses only a scanner-owned public app-shell cache,
+allowlisted same-origin static JS/CSS/font/icon assets and exact scanner
+navigation without query. No cookies requested by precache, no API, private
+routes, documents, blob URL or upload cached. Offline indicator appears only
+after shell cache and worker readiness; export/download local while offline.
+Close or refresh discards working pages. System share (when browser supports
+files) is user-initiated only; download fallback remains.

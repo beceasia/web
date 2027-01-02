@@ -85,6 +85,7 @@ export async function importRaster(file:File){
 /** Conservative bright-sheet suggestion; manual correction is always available. */
 export function detectPaper(source:HTMLCanvasElement):Quad|null {
   const scale=Math.min(1,320/Math.max(source.width,source.height)),w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale));
+  if(w<2||h<2)return null;
   const c=canvas(w,h),d=ctx(c);d.drawImage(source,0,0,w,h);
   const arr=d.getImageData(0,0,w,h).data,n=w*h,lum=new Uint8Array(n),hist=new Uint32Array(256);
   for(let j=0;j<n;j++){let v=Math.round(.299*arr[j*4]+.587*arr[j*4+1]+.114*arr[j*4+2]);lum[j]=v;hist[v]++;}
@@ -126,23 +127,27 @@ export function perspective(q:Quad){
   const A=b.x-a.x+g*b.x,B=d.x-a.x+h*d.x,D=b.y-a.y+g*b.y,E=d.y-a.y+h*d.y;
   return (u:number,v:number):Point=>{const z=1+g*u+h*v;return {x:(A*u+B*v+a.x)/z,y:(D*u+E*v+a.y)/z};};
 }
-export async function scanPage(url:string,q:Quad,rotation:number,filter:ScanFilter,max=MAX_EXPORT){
+export async function scanPage(url:string,q:Quad,rotation:number,filter:ScanFilter,max=MAX_EXPORT,cancelled:()=>boolean=()=>false){
   if(!validQuad(q))throw Error("Perbaiki empat sudut sebelum menyimpan.");
   const im=await loadImage(url),sw=im.naturalWidth,sh=im.naturalHeight;
+  if(cancelled())throw Error("Scan cancelled");
   const pixel=q.map(p=>({x:p.x*(sw-1),y:p.y*(sh-1)})) as Quad;
   let w=Math.max(dist(pixel[0],pixel[1]),dist(pixel[3],pixel[2])),h=Math.max(dist(pixel[0],pixel[3]),dist(pixel[1],pixel[2]));
   const scale=Math.min(1,max/Math.max(w,h));w=Math.max(16,Math.round(w*scale));h=Math.max(16,Math.round(h*scale));
   const source=canvas(sw,sh),sd=ctx(source);sd.drawImage(im,0,0);
   const input=sd.getImageData(0,0,sw,sh).data,out=canvas(w,h),od=ctx(out),image=od.createImageData(w,h),data=image.data;
   const map=perspective(q);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  for(let y=0;y<h;y++){
+    if(y>0&&y%180===0){await new Promise(r=>setTimeout(r,0));if(cancelled()){source.width=1;source.height=1;out.width=1;out.height=1;throw Error("Scan cancelled");}}
+    for(let x=0;x<w;x++){
     const p=map(x/(w-1),y/(h-1)),sx=clamp(p.x)* (sw-1),sy=clamp(p.y)*(sh-1);
     const ix=Math.floor(sx),iy=Math.floor(sy),nx=Math.min(ix+1,sw-1),ny=Math.min(iy+1,sh-1),fx=sx-ix,fy=sy-iy,o=4*(y*w+x);
     const a=4*(iy*sw+ix),b=4*(iy*sw+nx),c=4*(ny*sw+ix),d=4*(ny*sw+nx);
     for(let k=0;k<3;k++)data[o+k]=input[a+k]*(1-fx)*(1-fy)+input[b+k]*fx*(1-fy)+input[c+k]*(1-fx)*fy+input[d+k]*fx*fy;
     data[o+3]=255;
-  }
+  }}
   source.width=1;source.height=1;
+  if(cancelled()){out.width=1;out.height=1;throw Error("Scan cancelled");}
   if(filter!=="original"){
     const hist=new Uint32Array(256);for(let j=0;j<data.length;j+=4)hist[Math.round(.299*data[j]+.587*data[j+1]+.114*data[j+2])]++;
     const n=w*h;let low=0,high=255,s=0;while(low<180&&(s+=hist[low])<n*.015)low++;
@@ -150,7 +155,7 @@ export async function scanPage(url:string,q:Quad,rotation:number,filter:ScanFilt
     const contrast=high-low>35?(255/(high-low)):1;
     if(filter==="bw"){
       // Local adaptive threshold: box average from integral luminance.
-      const stride=w+1,integ=new Float64Array(stride*(h+1)),lums=new Uint8Array(n);
+      const stride=w+1,integ=new Uint32Array(stride*(h+1)),lums=new Uint8Array(n);
       for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){const j=y*w+x,k=j*4;const l=Math.round(.299*data[k]+.587*data[k+1]+.114*data[k+2]);lums[j]=l;row+=l;integ[(y+1)*stride+x+1]=integ[y*stride+x+1]+row;}}
       const rad=Math.max(8,Math.round(Math.min(w,h)*.022));
       for(let y=0;y<h;y++){const y0=Math.max(0,y-rad),y1=Math.min(h,y+rad+1);for(let x=0;x<w;x++){

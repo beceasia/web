@@ -97,7 +97,12 @@ export function AppCard({
         ))}
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link
+        {app.slug === "document-scanner" && locale === "id" ? (
+          <a href="/scanner" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-light">
+            {appAction(app, locale)}
+            <ArrowUpRight size={16} />
+          </a>
+        ) : <Link
           href={localePath(
             locale,
             `/apps/${app.slug}${query && app.slug === "btki-smart-search" ? `?q=${encodeURIComponent(query)}` : ""}`,
@@ -106,7 +111,7 @@ export function AppCard({
         >
           {appAction(app, locale)}
           <ArrowUpRight size={16} />
-        </Link>
+        </Link>}
         <a
           href={whatsappUrl(whatsappMessage)}
           target="_blank"
