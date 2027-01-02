@@ -56,7 +56,7 @@ export function FloatingContactWidget() {
   }, [open]);
   // The fixed contact bubble can cover scanner crop handles on small screens.
   // Header/footer contact links still remain; all other routes are unchanged.
-  if (/^\/scanner\/?$/.test(pathname) || /^\/(?:en\/|zh\/)?apps\/(?:document-scanner|bece-drop)\/?$/.test(pathname)) return null;
+  if (/^\/scanner\/?$/.test(pathname) || /^\/(?:en\/|zh\/)?apps\/(?:document-scanner|scanner|bece-drop)\/?$/.test(pathname)) return null;
   return (
     <aside
       className="fixed bottom-4 right-4 z-[90] flex flex-col items-end gap-3 pb-[env(safe-area-inset-bottom)]"

@@ -42,7 +42,7 @@ Fixed consultation bubble hidden only on scanner routes to prevent
 covering crop handles; site header/footer links remain.
 
 ## BECE Scanner standalone PWA
-Canonical entry: /scanner (old /apps/document-scanner and locale entries
+Canonical entry: /apps/scanner (old /apps/document-scanner and locale entries
 remain fully functional and link to the installable scanner). Manifest has
 distinct app identity, start URL and narrow scope; PNG/maskable/touch icons.
 iOS Safari requires system Share → Add to Home Screen; Chromium's install
@@ -54,3 +54,16 @@ routes, documents, blob URL or upload cached. Offline indicator appears only
 after shell cache and worker readiness; export/download local while offline.
 Close or refresh discards working pages. System share (when browser supports
 files) is user-initiated only; download fallback remains.
+
+## Canonical-route migration (2027-01-02)
+The scanner now lives at /apps/scanner, matching other BECE tools.
+New manifest manifest-v2.webmanifest retains explicit id /scanner while
+start_url and scope are /apps/scanner. Chromium manifest identity therefore
+remains the same; physical OS app update/reinstall behavior is device-specific.
+The legacy /scanner route, original manifest file, original service worker and
+cache remain functional online and offline for previously installed shortcuts:
+there is no automatic redirect or unregister. An optional link points to the
+new address. The new SW /apps/scanner-sw.js controls /apps/scanner only with
+a separate bece-apps-scanner-shell-* cache namespace; neither worker deletes
+the other cache, intercepts other apps/API routes or stores document data.
+The Tools catalog and sitemap now point to /apps/scanner.

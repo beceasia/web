@@ -7,7 +7,7 @@ interface InstallEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-export function ScannerInstall() {
+export function ScannerInstall({legacy=false}:{legacy?:boolean}) {
   const [prompt, setPrompt] = useState<InstallEvent|null>(null);
   const [installed, setInstalled] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -22,15 +22,18 @@ export function ScannerInstall() {
     window.addEventListener("beforeinstallprompt",before);
     window.addEventListener("appinstalled", complete);
     let mounted=true;
-    if ("serviceWorker" in navigator && location.pathname.replace(/\/$/,"")==="/scanner") {
-      void navigator.serviceWorker.register("/scanner-sw.js",{scope:"/scanner",updateViaCache:"none"})
+    const config=legacy
+      ? {scope:"/scanner",script:"/scanner-sw.js",cache:"bece-scanner-shell-v1"}
+      : {scope:"/apps/scanner",script:"/apps/scanner-sw.js",cache:"bece-apps-scanner-shell-v1"};
+    if ("serviceWorker" in navigator && location.pathname.replace(/\/$/,"")===config.scope) {
+      void navigator.serviceWorker.register(config.script,{scope:config.scope,updateViaCache:"none"})
         .then(()=>navigator.serviceWorker.ready).then(async registration=>{
-          const shell=await caches.match("/scanner",{cacheName:"bece-scanner-shell-v1"});
-          if(mounted && registration.scope===location.origin+"/scanner" && shell) setOfflineReady(true);
+          const shell=await caches.match(config.scope,{cacheName:config.cache});
+          if(mounted && registration.scope===location.origin+config.scope && shell) setOfflineReady(true);
         }).catch(()=>{ /* Online scanner remains fully functional. */ });
     }
     return ()=>{mounted=false;media.removeEventListener?.("change",check);window.removeEventListener("beforeinstallprompt",before);window.removeEventListener("appinstalled",complete);};
-  },[]);
+  },[legacy]);
   async function install() {
     if (!prompt) { setShowHelp(v=>!v);return; }
     try { await prompt.prompt();const choice=await prompt.userChoice;if(choice.outcome==="accepted") setInstalled(true); }

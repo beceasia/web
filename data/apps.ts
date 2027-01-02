@@ -41,11 +41,11 @@ export const apps: AppItem[] = [
     status: "beta",
     region: "Global",
     scope: "Document Utility",
-    url: "/apps/document-scanner",
+    url: "/apps/scanner",
     featured: false,
     tags: ["scanner","document","photo","PDF","scan","pindai","crop","JPEG","PNG"],
     utilities: { en: ["Perspective correction","Multi-page PDF","Local image filters"], id: ["Crop perspektif","PDF multi-halaman","Filter gambar lokal"], zh: ["透视矫正","多页 PDF","本地滤镜"] },
-    lastUpdated: "2026-12-28",
+    lastUpdated: "2027-01-02",
     officialStatus: "community-built"
   },
 

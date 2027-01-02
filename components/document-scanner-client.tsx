@@ -13,12 +13,13 @@ const primary="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl
 const cornerNames=["Kiri atas","Kanan atas","Kanan bawah","Kiri bawah"];
 const cornerEn=["Top left","Top right","Bottom right","Bottom left"];
 
-export function DocumentScannerClient({locale,standaloneApp=false}:{locale:Locale;standaloneApp?:boolean}){
+export function DocumentScannerClient({locale,standaloneApp=false,legacyRoute=false}:{locale:Locale;standaloneApp?:boolean;legacyRoute?:boolean}){
   const id=locale==="id",t=(a:string,b:string)=>id?a:b;
   const [pages,setPages]=useState<Page[]>([]);
   const [selected,setSelected]=useState<string|null>(null);
   const [mode,setMode]=useState<"crop"|"scan">("crop");
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[exportError,setExportError]=useState("");
+  const [statusArea,setStatusArea]=useState<"import"|"edit"|"export">("import");
   const [preview,setPreview]=useState<string|null>(null),[previewBusy,setPreviewBusy]=useState(false);
   const [result,setResult]=useState<Result|null>(null),[shareSupported,setShareSupported]=useState(false);
   const [size,setSize]=useState<PageSize>("a4"),[quality,setQuality]=useState(.85),[name,setName]=useState("dokumen-scan");
@@ -27,7 +28,7 @@ export function DocumentScannerClient({locale,standaloneApp=false}:{locale:Local
   const editRef=useRef<HTMLElement>(null),saveRef=useRef<HTMLElement>(null),dragOffset=useRef({x:0,y:0});
   const selectedPage=pages.find(p=>p.id===selected)??pages[0];
   const filterChoices:Array<[ScanFilter,string,string]>=[["original","Asli","Original"],["clean","Warna bersih","Clean color"],["gray","Abu-abu","Grayscale"],["bw","Hitam putih","Black & white"]];
-  const clearResult=()=>{setExportError("");if(resultRef.current)URL.revokeObjectURL(resultRef.current);resultRef.current=null;setResult(null);};
+  const clearResult=()=>{setExportError("");if(statusArea==="export")setMessage("");if(resultRef.current)URL.revokeObjectURL(resultRef.current);resultRef.current=null;setResult(null);};
   const save=(p:Page[])=>{pageRef.current=p;setPages(p);clearResult();};
   const edit=(key:string,change:Partial<Page>)=>{if(running.current)return;save(pageRef.current.map(p=>p.id===key?{...p,...change}:p));};
   const release=(url:string)=>{URL.revokeObjectURL(url);urls.current.delete(url);};
@@ -42,7 +43,7 @@ export function DocumentScannerClient({locale,standaloneApp=false}:{locale:Local
         const c=await scanPage(selectedPage.url,selectedPage.corners,selectedPage.rotation,selectedPage.filter,1000,()=>cancelled);
         const b=await toBlob(c,"image/jpeg",.85);c.width=1;c.height=1;
         if(!cancelled){own=URL.createObjectURL(b);setPreview(own);}
-      }catch{if(!cancelled)setError(id?"Pratinjau gagal. Periksa sudut gambar.":"Preview failed. Check document corners.");}
+      }catch{if(!cancelled){setStatusArea("edit");setMessage("");setError(id?"Pratinjau gagal. Periksa sudut gambar.":"Preview failed. Check document corners.");}}
       finally{if(!cancelled)setPreviewBusy(false);}
     };
     void run();return()=>{cancelled=true;if(own)URL.revokeObjectURL(own);};
@@ -54,7 +55,7 @@ export function DocumentScannerClient({locale,standaloneApp=false}:{locale:Local
 
   async function add(input:FileList|File[]){
     if(running.current)return;
-    const files=Array.from(input);if(photoRef.current)photoRef.current.value="";if(filesRef.current)filesRef.current.value="";setError("");setMessage("");
+    const files=Array.from(input);setStatusArea("import");if(photoRef.current)photoRef.current.value="";if(filesRef.current)filesRef.current.value="";setError("");setMessage("");
     if(!files.length)return;
     if(files.length+pageRef.current.length>MAX_PAGES){setError(t("Maksimal 12 halaman per dokumen. Kurangi pilihan file.","Maximum 12 pages per document. Select fewer files."));return;}
     if(files.some(f=>f.size>MAX_FILE)||files.reduce((a,f)=>a+f.size,0)>MAX_BATCH){setError(t("Batas 12 MB per gambar / 60 MB per batch.","Limit 12 MB per image / 60 MB per batch."));return;}
@@ -91,7 +92,7 @@ export function DocumentScannerClient({locale,standaloneApp=false}:{locale:Local
     pageRef.current.forEach(p=>release(p.url));save([]);setSelected(null);setMode("crop");setMessage("");setError("");
   }
   async function auto(){
-    if(!selectedPage||running.current)return;running.current=true;setBusy(true);setError("");
+    if(!selectedPage||running.current)return;running.current=true;setBusy(true);setStatusArea("edit");setError("");setMessage("");
     try{const im=await loadImage(selectedPage.url);const c=canvas(im.naturalWidth,im.naturalHeight);ctx(c).drawImage(im,0,0);const q=detectPaper(c);c.width=1;c.height=1;
       if(!alive.current)return;
       if(q){save(pageRef.current.map(p=>p.id===selectedPage.id?{...p,corners:q,detected:true}:p));setMessage(t("Saran sudut ditemukan. Periksa dan sesuaikan.","Corner suggestion found. Review and adjust."));}
@@ -115,7 +116,7 @@ export function DocumentScannerClient({locale,standaloneApp=false}:{locale:Local
     adjust(index,p.x+(e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0),p.y+(e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0));
   }
   async function exportResult(kind:"pdf"|"jpg"|"png"){
-    if(running.current||!selectedPage)return;running.current=true;setBusy(true);setError("");clearResult();
+    if(running.current||!selectedPage)return;running.current=true;setBusy(true);setStatusArea("export");setError("");setMessage("");clearResult();
     try{
       let blob:Blob;const filename=safeFilename(name);
       if(kind==="pdf"){
@@ -147,11 +148,12 @@ export function DocumentScannerClient({locale,standaloneApp=false}:{locale:Local
     {standaloneApp&&<header className="mb-4 flex flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-start sm:justify-between">
       <div className="flex items-center gap-3">
         <img src="/scanner-assets/icon-192.png" width="44" height="44" alt="" className="rounded-xl"/>
-        <div><p className="flex flex-wrap items-center gap-2 font-black text-navy">BECE Scanner <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800">BETA</span></p><a href="/apps" className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-slate-600"><ArrowLeft size={14}/> BECE Asia Tools</a></div>
+        <div><p className="flex flex-wrap items-center gap-2 font-black text-navy">BECE Scanner <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] text-amber-800">BETA</span></p><a href="/apps" onClick={e=>{if(pages.length&&!window.confirm(t("Halaman kerja belum tersimpan. Keluar dari pemindai?","Working pages will be lost. Leave scanner?")))e.preventDefault();}} className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-slate-600"><ArrowLeft size={14}/> BECE Asia Tools</a></div>
       </div>
-      <ScannerInstall/>
+      <ScannerInstall legacy={legacyRoute}/>
     </header>}
-    {!standaloneApp&&<div className="mb-4 flex justify-end"><a href="/scanner" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-teal/30 bg-white px-4 text-sm font-bold text-navy"><Download size={18}/>{t("Pasang BECE Scanner","Install BECE Scanner")}</a></div>}
+    {legacyRoute&&<p className="mb-4 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-6 text-slate-600">Alamat utama baru: <a href="/apps/scanner" onClick={e=>{if(pages.length&&!window.confirm("Halaman kerja belum tersimpan. Buka alamat baru?"))e.preventDefault();}} className="font-bold text-[#00786e] underline underline-offset-2">bece.asia/apps/scanner</a>. Aplikasi dan pintasan lama tetap dapat digunakan.</p>}
+    {!standaloneApp&&<div className="mb-4 flex justify-end"><a href="/apps/scanner" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-teal/30 bg-white px-4 text-sm font-bold text-navy"><Download size={18}/>{t("Pasang BECE Scanner","Install BECE Scanner")}</a></div>}
     {!standaloneApp&&<div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#00786e]"><ScanLine size={20}/> BECE ASIA • {t("TATA NASKAH","DOCUMENT TOOLS")} <span className="rounded-full bg-amber-100 px-2 py-1 text-xs text-amber-800">BETA</span></div>}
     <h1 className="mt-2 text-3xl font-black tracking-tight text-navy sm:text-4xl">{t("Pemindai Dokumen","Document Scanner")}</h1>
     <p className="mt-3 max-w-3xl text-slate-600">{t("Foto dokumen → luruskan → PDF. Gratis, tanpa akun dan watermark.","Turn document photos into straight, clean pages and multi-page PDFs. Free, no account, watermark or file upload.")}</p>
@@ -168,13 +170,15 @@ export function DocumentScannerClient({locale,standaloneApp=false}:{locale:Local
       <div onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void add(e.dataTransfer.files);}} className="mt-3 rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-xs leading-6 text-slate-500">{t("JPG, PNG, WebP • seret file ke sini • 12 MB/gambar, 24 MP • HEIC belum didukung.","JPG, PNG & WebP • drop images here • max 12 MB/image, 24 MP. Camera follows device picker.")}</div>
       {!pages.length&&<p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">{t("Mulai dengan satu foto. Tambahkan halaman lain untuk membuat PDF. Jika kamera tidak tersedia, pilih gambar dari galeri.","Start with one photo; add more pages for a PDF. If camera is unavailable, choose images from your gallery.")}</p>}
       {pages.length>0&&<div className="mt-3 flex flex-wrap gap-2"><button type="button" className={btn} onClick={()=>editRef.current?.scrollIntoView({block:"start"})}>{t("Atur halaman","Edit pages")} <ChevronDown size={15}/></button><button type="button" className={btn} onClick={()=>saveRef.current?.scrollIntoView({block:"start"})}>{t("Simpan dokumen","Save document")} <ChevronDown size={15}/></button></div>}
-      {message&&<p role="status" className="mt-4 text-sm font-medium text-[#00786e]">{message}</p>}
-      {error&&<p role="alert" className="mt-3 whitespace-pre-line break-words rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {statusArea==="import"&&message&&<p role="status" className="mt-4 text-sm font-medium text-[#00786e]">{message}</p>}
+      {statusArea==="import"&&error&&<p role="alert" className="mt-3 whitespace-pre-line break-words rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     </section>
     {selectedPage&&<>
       <section ref={editRef} className="mt-6 scroll-mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <h2 className="text-xl font-bold text-navy">2. {t("Atur halaman","Edit page")}</h2>
         <p className="mt-1 text-sm text-slate-600">{t("Pilih halaman; geser empat sudut agar tepat pada tepi kertas.","Choose a page; drag the four handles to the paper edges.")}</p>
+        {statusArea==="edit"&&message&&<p role="status" className="mt-3 text-sm font-medium text-[#00786e]">{message}</p>}
+        {statusArea==="edit"&&error&&<p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
           {pages.map((p,i)=><div key={p.id} className={"shrink-0 rounded-xl border p-1 "+(p.id===selectedPage.id?"border-[#00786e] bg-teal/5":"border-slate-200")}>
             <button type="button" disabled={busy} aria-pressed={p.id===selectedPage.id} aria-label={t("Pilih halaman ","Select page ")+(i+1)} onClick={()=>{if(selectedPage.id!==p.id)clearResult();setSelected(p.id);setMode("crop");}} className="block min-h-11 w-20 rounded-lg"><img src={p.url} alt="" className="h-20 w-20 rounded-lg object-contain bg-slate-100"/><span className="block py-1 text-xs font-bold text-navy">{i+1}. {p.id===selectedPage.id?<Check size={13} className="inline"/>:null}</span></button>
@@ -227,7 +231,7 @@ export function DocumentScannerClient({locale,standaloneApp=false}:{locale:Local
           <button type="button" disabled={busy} className={btn} onClick={()=>void exportResult("png")}><FileImage size={18}/> PNG {t("terpilih","selected")}</button>
         </div>
         {exportError&&<p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{exportError}</p>}
-        {message&&<p className="mt-3 text-sm font-medium text-[#00786e]">{message}</p>}
+        {statusArea==="export"&&message&&<p role="status" className="mt-3 text-sm font-medium text-[#00786e]">{message}</p>}
         {result&&<div className="mt-4 rounded-xl bg-emerald-50 p-4"><p className="break-all text-sm font-semibold text-emerald-900">{result.name} · {(result.bytes/1024).toFixed(0)} KB</p><a href={result.url} download={result.name} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white"><Download size={18}/>{t("Unduh hasil","Download result")}</a>{shareSupported&&<button type="button" onClick={()=>void shareResult()} className={btn+" mt-3 ml-2"}><Share2 size={18}/>{t("Bagikan / simpan","Share / save")}</button>}<p className="mt-2 text-xs text-slate-600">{t("Di iPhone, jika file terbuka dalam pratinjau, gunakan Bagikan → Simpan ke File.","On iPhone, if the file opens in preview, use Share → Save to Files.")}</p></div>}
       </section>
     </>}
