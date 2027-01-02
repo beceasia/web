@@ -3,9 +3,9 @@ import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } fr
 import { Camera, ImagePlus, ShieldCheck, ScanLine, RotateCcw, RotateCw, ArrowUp, ArrowDown, Trash2, Download, FileImage, FileText, Check, Crop, RefreshCw, Share2, ArrowLeft, ChevronDown } from "lucide-react";
 import { ScannerInstall } from "@/components/scanner-install";
 import type { Locale } from "@/data/apps";
-import { MAX_PAGES, MAX_FILE, MAX_BATCH, fullQuad, moveCorner, importRaster, detectPaper, canvas, ctx, loadImage, scanPage, toBlob, makePdf, safeFilename, type Quad, type ScanFilter, type PageSize, type PdfImage } from "@/lib/document-scanner";
+import { MAX_PAGES, MAX_FILE, MAX_BATCH, fullQuad, moveCorner, importRaster, detectPaper, canvas, ctx, loadImage, scanRaster, makePdf, safeFilename, type Quad, type ScanFilter, type PageSize, type PdfImage } from "@/lib/document-scanner";
 
-type Page={id:string;name:string;url:string;width:number;height:number;corners:Quad;detected:boolean;rotation:number;filter:ScanFilter};
+type Page={id:string;name:string;url:string;blob:Blob;width:number;height:number;corners:Quad;detected:boolean;rotation:number;filter:ScanFilter};
 type Result={url:string;name:string;bytes:number;blob:Blob};
 const field="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm";
 const btn="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-navy hover:bg-slate-50 disabled:opacity-40";
@@ -23,9 +23,10 @@ export function DocumentScannerClient({locale,standaloneApp=false,legacyRoute=fa
   const [preview,setPreview]=useState<string|null>(null),[previewBusy,setPreviewBusy]=useState(false);
   const [result,setResult]=useState<Result|null>(null),[shareSupported,setShareSupported]=useState(false);
   const [size,setSize]=useState<PageSize>("a4"),[quality,setQuality]=useState(.85),[name,setName]=useState("dokumen-scan");
-  const pageRef=useRef<Page[]>([]),urls=useRef(new Set<string>()),resultRef=useRef<string|null>(null),alive=useRef(true),running=useRef(false);
+  const pageRef=useRef<Page[]>([]),urls=useRef(new Set<string>()),resultRef=useRef<string|null>(null),alive=useRef(true),running=useRef(false),cancelRun=useRef(false);
   const photoRef=useRef<HTMLInputElement>(null),filesRef=useRef<HTMLInputElement>(null),surface=useRef<HTMLDivElement>(null);
   const editRef=useRef<HTMLElement>(null),saveRef=useRef<HTMLElement>(null),dragOffset=useRef({x:0,y:0});
+  const cancelledRun=()=>cancelRun.current||!alive.current;
   const selectedPage=pages.find(p=>p.id===selected)??pages[0];
   const filterChoices:Array<[ScanFilter,string,string]>=[["original","Asli","Original"],["clean","Warna bersih","Clean color"],["gray","Abu-abu","Grayscale"],["bw","Hitam putih","Black & white"]];
   const clearResult=()=>{setExportError("");if(statusArea==="export")setMessage("");if(resultRef.current)URL.revokeObjectURL(resultRef.current);resultRef.current=null;setResult(null);};
@@ -40,8 +41,7 @@ export function DocumentScannerClient({locale,standaloneApp=false,legacyRoute=fa
     const run=async()=>{
       setPreviewBusy(true);setPreview(null);
       try{
-        const c=await scanPage(selectedPage.url,selectedPage.corners,selectedPage.rotation,selectedPage.filter,1000,()=>cancelled);
-        const b=await toBlob(c,"image/jpeg",.85);c.width=1;c.height=1;
+        const {blob:b}=await scanRaster(selectedPage.blob,selectedPage.url,selectedPage.corners,selectedPage.rotation,selectedPage.filter,"image/jpeg",.85,1000,()=>cancelled);
         if(!cancelled){own=URL.createObjectURL(b);setPreview(own);}
       }catch{if(!cancelled){setStatusArea("edit");setMessage("");setError(id?"Pratinjau gagal. Periksa sudut gambar.":"Preview failed. Check document corners.");}}
       finally{if(!cancelled)setPreviewBusy(false);}
@@ -59,22 +59,23 @@ export function DocumentScannerClient({locale,standaloneApp=false,legacyRoute=fa
     if(!files.length)return;
     if(files.length+pageRef.current.length>MAX_PAGES){setError(t("Maksimal 12 halaman per dokumen. Kurangi pilihan file.","Maximum 12 pages per document. Select fewer files."));return;}
     if(files.some(f=>f.size>MAX_FILE)||files.reduce((a,f)=>a+f.size,0)>MAX_BATCH){setError(t("Batas 12 MB per gambar / 60 MB per batch.","Limit 12 MB per image / 60 MB per batch."));return;}
-    running.current=true;setBusy(true);clearResult();
+    cancelRun.current=false;running.current=true;setBusy(true);clearResult();
     const added:Page[]=[],failed:string[]=[];
     try{
       for(let i=0;i<files.length;i++){
-        const f=files[i];if(!alive.current)break;
+        const f=files[i];if(cancelledRun())break;
         setMessage(t("Membaca gambar ","Reading image ")+(i+1)+"/"+files.length);
         // Let browser paint progress before local decode.
         await new Promise(r=>setTimeout(r,0));
-        try{const v=await importRaster(f);if(!alive.current)break;const url=URL.createObjectURL(v.blob);urls.current.add(url);added.push({id:crypto.randomUUID(),name:safeFilename(f.name),url,width:v.width,height:v.height,corners:v.corners,detected:v.detected,rotation:0,filter:"clean"});}
-        catch(e){failed.push(safeFilename(f.name)+": "+(e instanceof Error?e.message:t("Gagal dibaca","Could not read")));}
+        try{const v=await importRaster(f,cancelledRun);if(cancelledRun())break;const url=URL.createObjectURL(v.blob);urls.current.add(url);added.push({id:crypto.randomUUID(),name:safeFilename(f.name),url,blob:v.blob,width:v.width,height:v.height,corners:v.corners,detected:v.detected,rotation:0,filter:"clean"});}
+        catch(e){if(cancelledRun())break;failed.push(safeFilename(f.name)+": "+(e instanceof Error?e.message:t("Gagal dibaca","Could not read")));}
       }
       if(!alive.current)return;
       if(added.length){save([...pageRef.current,...added]);setSelected(added[0].id);setMode("crop");setMessage(t("Gambar ditambahkan: ","Images added: ")+added.length+t(". Periksa empat sudut sebelum ekspor.",". Check the four corners before export."));}
       else setMessage("");
+      if(cancelRun.current)setMessage(t("Impor dibatalkan. Halaman yang sudah ditambahkan tetap tersedia.","Import cancelled. Pages already added are retained."));
       if(failed.length)setError(failed.join("\n"));
-    }finally{running.current=false;if(alive.current)setBusy(false);if(photoRef.current)photoRef.current.value="";if(filesRef.current)filesRef.current.value="";}
+    }finally{cancelRun.current=false;running.current=false;if(alive.current)setBusy(false);if(photoRef.current)photoRef.current.value="";if(filesRef.current)filesRef.current.value="";}
   }
   function remove(key:string){
     if(running.current)return;
@@ -92,7 +93,7 @@ export function DocumentScannerClient({locale,standaloneApp=false,legacyRoute=fa
     pageRef.current.forEach(p=>release(p.url));save([]);setSelected(null);setMode("crop");setMessage("");setError("");
   }
   async function auto(){
-    if(!selectedPage||running.current)return;running.current=true;setBusy(true);setStatusArea("edit");setError("");setMessage("");
+    if(!selectedPage||running.current)return;cancelRun.current=false;running.current=true;setBusy(true);setStatusArea("edit");setError("");setMessage("");
     try{const im=await loadImage(selectedPage.url);const c=canvas(im.naturalWidth,im.naturalHeight);ctx(c).drawImage(im,0,0);const q=detectPaper(c);c.width=1;c.height=1;
       if(!alive.current)return;
       if(q){save(pageRef.current.map(p=>p.id===selectedPage.id?{...p,corners:q,detected:true}:p));setMessage(t("Saran sudut ditemukan. Periksa dan sesuaikan.","Corner suggestion found. Review and adjust."));}
@@ -116,26 +117,27 @@ export function DocumentScannerClient({locale,standaloneApp=false,legacyRoute=fa
     adjust(index,p.x+(e.key==="ArrowLeft"?-step:e.key==="ArrowRight"?step:0),p.y+(e.key==="ArrowUp"?-step:e.key==="ArrowDown"?step:0));
   }
   async function exportResult(kind:"pdf"|"jpg"|"png"){
-    if(running.current||!selectedPage)return;running.current=true;setBusy(true);setStatusArea("export");setError("");setMessage("");clearResult();
+    if(running.current||!selectedPage)return;cancelRun.current=false;running.current=true;setBusy(true);setStatusArea("export");setError("");setMessage("");clearResult();
     try{
       let blob:Blob;const filename=safeFilename(name);
       if(kind==="pdf"){
         const images:PdfImage[]=[];
         for(let i=0;i<pageRef.current.length;i++){
           const p=pageRef.current[i];setMessage(t("Menyiapkan halaman ","Preparing page ")+(i+1)+"/"+pageRef.current.length);
-          await new Promise(r=>setTimeout(r,0));if(!alive.current)return;
-          const c=await scanPage(p.url,p.corners,p.rotation,p.filter);const b=await toBlob(c,"image/jpeg",quality);
-          images.push({jpeg:new Uint8Array(await b.arrayBuffer()),width:c.width,height:c.height});c.width=1;c.height=1;
+          await new Promise(r=>setTimeout(r,0));if(cancelledRun())throw Error("Scan cancelled");
+          const r=await scanRaster(p.blob,p.url,p.corners,p.rotation,p.filter,"image/jpeg",quality,undefined,cancelledRun);
+          images.push({jpeg:new Uint8Array(await r.blob.arrayBuffer()),width:r.width,height:r.height});
         }
+        if(cancelledRun())throw Error("Scan cancelled");
         blob=makePdf(images,size);
       }else{
         setMessage(t("Menyiapkan gambar…","Preparing image…"));
-        const c=await scanPage(selectedPage.url,selectedPage.corners,selectedPage.rotation,selectedPage.filter);
-        blob=await toBlob(c,kind==="jpg"?"image/jpeg":"image/png",quality);c.width=1;c.height=1;
+        const r=await scanRaster(selectedPage.blob,selectedPage.url,selectedPage.corners,selectedPage.rotation,selectedPage.filter,kind==="jpg"?"image/jpeg":"image/png",quality,undefined,cancelledRun);
+        blob=r.blob;
       }
-      if(!alive.current)return;const url=URL.createObjectURL(blob);resultRef.current=url;setResult({url,name:filename+(kind==="pdf"?"":"-"+(pages.findIndex(p=>p.id===selectedPage.id)+1))+"."+kind,bytes:blob.size,blob});setMessage(t("Hasil siap. Klik unduh di bawah.","Result ready. Click download below."));
-    }catch(e){if(alive.current){setExportError(e instanceof Error?e.message:t("Ekspor gagal","Export failed"));setMessage("");}}
-    finally{running.current=false;if(alive.current)setBusy(false);}
+      if(cancelledRun())throw Error("Scan cancelled");const url=URL.createObjectURL(blob);resultRef.current=url;setResult({url,name:filename+(kind==="pdf"?"":"-"+(pages.findIndex(p=>p.id===selectedPage.id)+1))+"."+kind,bytes:blob.size,blob});setMessage(t("Hasil siap. Klik unduh di bawah.","Result ready. Click download below."));
+    }catch(e){if(alive.current){if(cancelRun.current){setMessage(t("Ekspor dibatalkan. Halaman kerja tetap tersedia.","Export cancelled. Working pages are retained."));}else{setExportError(e instanceof Error?e.message:t("Ekspor gagal","Export failed"));setMessage("");}}}
+    finally{cancelRun.current=false;running.current=false;if(alive.current)setBusy(false);}
   }
 
   async function shareResult(){
@@ -170,6 +172,7 @@ export function DocumentScannerClient({locale,standaloneApp=false,legacyRoute=fa
       <div onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void add(e.dataTransfer.files);}} className="mt-3 rounded-xl border border-dashed border-slate-300 px-3 py-4 text-center text-xs leading-6 text-slate-500">{t("JPG, PNG, WebP • seret file ke sini • 12 MB/gambar, 24 MP • HEIC belum didukung.","JPG, PNG & WebP • drop images here • max 12 MB/image, 24 MP. Camera follows device picker.")}</div>
       {!pages.length&&<p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">{t("Mulai dengan satu foto. Tambahkan halaman lain untuk membuat PDF. Jika kamera tidak tersedia, pilih gambar dari galeri.","Start with one photo; add more pages for a PDF. If camera is unavailable, choose images from your gallery.")}</p>}
       {pages.length>0&&<div className="mt-3 flex flex-wrap gap-2"><button type="button" className={btn} onClick={()=>editRef.current?.scrollIntoView({block:"start"})}>{t("Atur halaman","Edit pages")} <ChevronDown size={15}/></button><button type="button" className={btn} onClick={()=>saveRef.current?.scrollIntoView({block:"start"})}>{t("Simpan dokumen","Save document")} <ChevronDown size={15}/></button></div>}
+      {busy&&statusArea==="import"&&<button type="button" className={btn+" mt-3"} onClick={()=>{cancelRun.current=true;}}>{t("Batalkan impor","Cancel import")}</button>}
       {statusArea==="import"&&message&&<p role="status" className="mt-4 text-sm font-medium text-[#00786e]">{message}</p>}
       {statusArea==="import"&&error&&<p role="alert" className="mt-3 whitespace-pre-line break-words rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     </section>
@@ -231,6 +234,7 @@ export function DocumentScannerClient({locale,standaloneApp=false,legacyRoute=fa
           <button type="button" disabled={busy} className={btn} onClick={()=>void exportResult("png")}><FileImage size={18}/> PNG {t("terpilih","selected")}</button>
         </div>
         {exportError&&<p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{exportError}</p>}
+        {busy&&statusArea==="export"&&<button type="button" className={btn+" mt-3"} onClick={()=>{cancelRun.current=true;}}>{t("Batalkan ekspor","Cancel export")}</button>}
         {statusArea==="export"&&message&&<p role="status" className="mt-3 text-sm font-medium text-[#00786e]">{message}</p>}
         {result&&<div className="mt-4 rounded-xl bg-emerald-50 p-4"><p className="break-all text-sm font-semibold text-emerald-900">{result.name} · {(result.bytes/1024).toFixed(0)} KB</p><a href={result.url} download={result.name} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white"><Download size={18}/>{t("Unduh hasil","Download result")}</a>{shareSupported&&<button type="button" onClick={()=>void shareResult()} className={btn+" mt-3 ml-2"}><Share2 size={18}/>{t("Bagikan / simpan","Share / save")}</button>}<p className="mt-2 text-xs text-slate-600">{t("Di iPhone, jika file terbuka dalam pratinjau, gunakan Bagikan → Simpan ke File.","On iPhone, if the file opens in preview, use Share → Save to Files.")}</p></div>}
       </section>

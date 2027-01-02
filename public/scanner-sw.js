@@ -2,7 +2,7 @@
    No document blobs, form fields, user data, APIs, or other site pages. */
 const CACHE = "bece-scanner-shell-v1";
 const SHELL = "/scanner";
-const ICONS = ["/scanner-assets/manifest.webmanifest", "/scanner-assets/icon-192.png", "/scanner-assets/icon-512.png", "/scanner-assets/icon-maskable-512.png", "/scanner-assets/apple-touch-icon.png"];
+const ICONS = ["/scanner-assets/manifest.webmanifest", "/scanner-assets/icon-192.png", "/scanner-assets/icon-512.png", "/scanner-assets/icon-maskable-512.png", "/scanner-assets/apple-touch-icon.png", "/scanner-assets/engine-v1.mjs", "/scanner-assets/engine-worker-v1.js"];
 const staticAsset = (u) => u.origin === self.location.origin && !u.search && /^\/_next\/static\/[\w/\.\-]+\.(?:js|css|woff2?|ttf|otf)$/.test(u.pathname);
 const iconAsset = (u) => u.origin === self.location.origin && !u.search && ICONS.includes(u.pathname);
 const scannerPage = (u) => u.origin === self.location.origin && !u.search && (u.pathname === SHELL || u.pathname === SHELL + "/");
@@ -62,7 +62,8 @@ self.addEventListener("fetch", event => {
   } else if ((staticAsset(u) && ["script","style","font"].includes(req.destination)) || iconAsset(u)) {
     event.respondWith((async () => {
       const client = event.clientId ? await self.clients.get(event.clientId) : null;
-      if (!client || !scannerPage(new URL(client.url))) return fetch(req);
+      const workerImport = client && new URL(client.url).origin === self.location.origin && new URL(client.url).pathname === "/scanner-assets/engine-worker-v1.js" && !new URL(client.url).search && u.pathname === "/scanner-assets/engine-v1.mjs" && !u.search;
+      if (!client || (!scannerPage(new URL(client.url)) && !workerImport)) return fetch(req);
       const cache = await caches.open(CACHE);
       const hit = await cache.match(u.pathname);
       if (hit) return hit;

@@ -1,3 +1,5 @@
+import { outputSize, processPixels, detectPaperPixels } from "../public/scanner-assets/engine-v1.mjs";
+import { localScannerWorker } from "./document-scanner-worker.mjs";
 // Independent browser scanner; no upstream code or image assets reused.
 export type Point = {x:number;y:number};
 export type Quad = [Point,Point,Point,Point]; // top-left, top-right, bottom-right, bottom-left
@@ -63,15 +65,23 @@ export function toBlob(c:HTMLCanvasElement,type="image/jpeg",quality=.85){
 export async function loadImage(url:string){
   const i=new Image();i.src=url;await i.decode();if(!i.naturalWidth||!i.naturalHeight)throw Error("Gambar tidak terbaca.");return i;
 }
-export async function importRaster(file:File){
+export async function importRaster(file:File,cancelled:()=>boolean=()=>false){
   if(file.size===0||file.size>MAX_FILE)throw Error("Batas setiap gambar 12 MB.");
   const h=rasterHeader(new Uint8Array(await file.slice(0,1024*1024).arrayBuffer()));
   if(!h)throw Error("Format tidak didukung/rusak. Gunakan JPG, PNG atau WebP (HEIC: ubah ke JPG).");
   if(h.width<16||h.height<16||h.width*h.height>MAX_PIXELS||Math.max(h.width,h.height)>12000)throw Error("Resolusi gambar terlalu besar/kecil (maks. 24 MP).");
   // Explicit safe raster MIME; browser honours EXIF orientation when decoding.
-  const url=URL.createObjectURL(new Blob([file],{type:h.type}));
+  const blob=new Blob([file],{type:h.type});
+  if(cancelled())throw Error("Scan cancelled");
+  try{
+    const result=await localScannerWorker({kind:"normalize",blob},cancelled);
+    if(cancelled())throw Error("Scan cancelled");
+    if(result.blob.type==="image/jpeg"&&result.corners&&validQuad(result.corners))return result;
+  }catch{if(cancelled())throw Error("Scan cancelled");}
+  const url=URL.createObjectURL(blob);
   try{
     const im=await loadImage(url);
+    if(cancelled())throw Error("Scan cancelled");
     if(im.naturalWidth*im.naturalHeight>MAX_PIXELS)throw Error("Resolusi terlalu besar.");
     const scale=Math.min(1,MAX_SOURCE/Math.max(im.naturalWidth,im.naturalHeight));
     const c=canvas(Math.max(1,Math.round(im.naturalWidth*scale)),Math.max(1,Math.round(im.naturalHeight*scale)));
@@ -86,38 +96,10 @@ export async function importRaster(file:File){
 export function detectPaper(source:HTMLCanvasElement):Quad|null {
   const scale=Math.min(1,320/Math.max(source.width,source.height)),w=Math.max(1,Math.round(source.width*scale)),h=Math.max(1,Math.round(source.height*scale));
   if(w<2||h<2)return null;
-  const c=canvas(w,h),d=ctx(c);d.drawImage(source,0,0,w,h);
-  const arr=d.getImageData(0,0,w,h).data,n=w*h,lum=new Uint8Array(n),hist=new Uint32Array(256);
-  for(let j=0;j<n;j++){let v=Math.round(.299*arr[j*4]+.587*arr[j*4+1]+.114*arr[j*4+2]);lum[j]=v;hist[v]++;}
-  let sum=0;for(let v=0;v<256;v++)sum+=v*hist[v];
-  let total=0,part=0,best=0,cut=128;
-  for(let v=0;v<255;v++){total+=hist[v];part+=v*hist[v];if(total===0||total===n)continue;const delta=part/total-(sum-part)/(n-total);const score=total*(n-total)*delta*delta;if(score>best){best=score;cut=v;}}
-  const threshold=Math.max(132,cut+8),seen=new Uint8Array(n),queue=new Int32Array(n);
-  let bestCount=0,bestQ:Quad|null=null;
-  for(let j=0;j<n;j++){
-    if(seen[j]||lum[j]<threshold)continue;
-    let head=0,tail=1;queue[0]=j;seen[j]=1;
-    let tl=j,tr=j,br=j,bl=j;let minSum=Infinity,maxSum=-Infinity,minDiff=Infinity,maxDiff=-Infinity;
-    while(head<tail){
-      const k=queue[head++],x=k%w,y=(k/w)|0,s=x+y,t=x-y;
-      if(s<minSum){minSum=s;tl=k;}if(s>maxSum){maxSum=s;br=k;}if(t>maxDiff){maxDiff=t;tr=k;}if(t<minDiff){minDiff=t;bl=k;}
-      for(const nk of [x>0?k-1:-1,x<w-1?k+1:-1,y>0?k-w:-1,y<h-1?k+w:-1]){
-        if(nk>=0&&!seen[nk]&&lum[nk]>=threshold){seen[nk]=1;queue[tail++]=nk;}
-      }
-    }
-    if(tail>bestCount){
-      bestCount=tail;
-      bestQ=[tl,tr,br,bl].map(k=>({x:(k%w)/(w-1),y:((k/w)|0)/(h-1)})) as Quad;
-    }
-  }
-  c.width=1;c.height=1;
-  if(!bestQ||!validQuad(bestQ)||bestCount/n<.12||bestCount/n>.91||quadArea(bestQ)<.15||quadArea(bestQ)>.93)return null;
-  const border=bestQ.some(p=>p.x<.012||p.y<.012||p.x>.988||p.y>.988);
-  if(border||bestCount/(quadArea(bestQ)*n)<.44)return null;
-  // Suggest corners only for distinct sheet/background; no detector claim on ambiguous scenes.
-  return bestQ;
+  const c=canvas(w,h),d=ctx(c);
+  try{d.drawImage(source,0,0,w,h);return detectPaperPixels(d.getImageData(0,0,w,h).data,w,h);}
+  finally{c.width=1;c.height=1;}
 }
-const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
 /** Map output unit square onto source quadrilateral using independent projective homography. */
 export function perspective(q:Quad){
   const [a,b,c,d]=q,dx1=b.x-c.x,dx2=d.x-c.x,dx3=a.x-b.x+c.x-d.x,dy1=b.y-c.y,dy2=d.y-c.y,dy3=a.y-b.y+c.y-d.y;
@@ -131,45 +113,33 @@ export async function scanPage(url:string,q:Quad,rotation:number,filter:ScanFilt
   if(!validQuad(q))throw Error("Perbaiki empat sudut sebelum menyimpan.");
   const im=await loadImage(url),sw=im.naturalWidth,sh=im.naturalHeight;
   if(cancelled())throw Error("Scan cancelled");
-  const pixel=q.map(p=>({x:p.x*(sw-1),y:p.y*(sh-1)})) as Quad;
-  let w=Math.max(dist(pixel[0],pixel[1]),dist(pixel[3],pixel[2])),h=Math.max(dist(pixel[0],pixel[3]),dist(pixel[1],pixel[2]));
-  const scale=Math.min(1,max/Math.max(w,h));w=Math.max(16,Math.round(w*scale));h=Math.max(16,Math.round(h*scale));
-  const source=canvas(sw,sh),sd=ctx(source);sd.drawImage(im,0,0);
-  const input=sd.getImageData(0,0,sw,sh).data,out=canvas(w,h),od=ctx(out),image=od.createImageData(w,h),data=image.data;
-  const map=perspective(q);
-  for(let y=0;y<h;y++){
-    if(y>0&&y%180===0){await new Promise(r=>setTimeout(r,0));if(cancelled()){source.width=1;source.height=1;out.width=1;out.height=1;throw Error("Scan cancelled");}}
-    for(let x=0;x<w;x++){
-    const p=map(x/(w-1),y/(h-1)),sx=clamp(p.x)* (sw-1),sy=clamp(p.y)*(sh-1);
-    const ix=Math.floor(sx),iy=Math.floor(sy),nx=Math.min(ix+1,sw-1),ny=Math.min(iy+1,sh-1),fx=sx-ix,fy=sy-iy,o=4*(y*w+x);
-    const a=4*(iy*sw+ix),b=4*(iy*sw+nx),c=4*(ny*sw+ix),d=4*(ny*sw+nx);
-    for(let k=0;k<3;k++)data[o+k]=input[a+k]*(1-fx)*(1-fy)+input[b+k]*fx*(1-fy)+input[c+k]*(1-fx)*fy+input[d+k]*fx*fy;
-    data[o+3]=255;
-  }}
-  source.width=1;source.height=1;
-  if(cancelled()){out.width=1;out.height=1;throw Error("Scan cancelled");}
-  if(filter!=="original"){
-    const hist=new Uint32Array(256);for(let j=0;j<data.length;j+=4)hist[Math.round(.299*data[j]+.587*data[j+1]+.114*data[j+2])]++;
-    const n=w*h;let low=0,high=255,s=0;while(low<180&&(s+=hist[low])<n*.015)low++;
-    s=0;while(high>80&&(s+=hist[high])<n*.03)high--;
-    const contrast=high-low>35?(255/(high-low)):1;
-    if(filter==="bw"){
-      // Local adaptive threshold: box average from integral luminance.
-      const stride=w+1,integ=new Uint32Array(stride*(h+1)),lums=new Uint8Array(n);
-      for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){const j=y*w+x,k=j*4;const l=Math.round(.299*data[k]+.587*data[k+1]+.114*data[k+2]);lums[j]=l;row+=l;integ[(y+1)*stride+x+1]=integ[y*stride+x+1]+row;}}
-      const rad=Math.max(8,Math.round(Math.min(w,h)*.022));
-      for(let y=0;y<h;y++){const y0=Math.max(0,y-rad),y1=Math.min(h,y+rad+1);for(let x=0;x<w;x++){
-        const x0=Math.max(0,x-rad),x1=Math.min(w,x+rad+1),mean=(integ[y1*stride+x1]-integ[y0*stride+x1]-integ[y1*stride+x0]+integ[y0*stride+x0])/((x1-x0)*(y1-y0));
-        const j=y*w+x,v=lums[j]<Math.min(220,mean-13)?0:255;data[j*4]=data[j*4+1]=data[j*4+2]=v;
-      }}
-    }else for(let j=0;j<data.length;j+=4){
-      if(filter==="gray"){const g=clamp((.299*data[j]+.587*data[j+1]+.114*data[j+2]-low)*contrast,0,255);data[j]=data[j+1]=data[j+2]=g;}
-      else for(let k=0;k<3;k++)data[j+k]=clamp((data[j+k]-low)*contrast,0,255);
-    }
-  }
-  od.putImageData(image,0,0);
-  const r=((rotation%360)+360)%360;if(!r)return out;
-  const rot=canvas(r===90||r===270?h:w,r===90||r===270?w:h),rd=ctx(rot);rd.translate(rot.width/2,rot.height/2);rd.rotate(r*Math.PI/180);rd.drawImage(out,-w/2,-h/2);out.width=1;out.height=1;return rot;
+  const {w,h}=outputSize(sw,sh,q,max);
+  const source=canvas(sw,sh),sd=ctx(source);let out:HTMLCanvasElement|null=null;
+  const cooperate=async()=>{await new Promise(r=>setTimeout(r,0));if(cancelled())throw Error("Scan cancelled");};
+  try{
+    sd.drawImage(im,0,0);
+    const input=sd.getImageData(0,0,sw,sh).data;
+    source.width=1;source.height=1;
+    const data=await processPixels(input,sw,sh,q,w,h,filter,cooperate);
+    if(cancelled())throw Error("Scan cancelled");
+    out=canvas(w,h);ctx(out).putImageData(new ImageData(data,w,h),0,0);
+    const r=((rotation%360)+360)%360;
+    if(!r){const result=out;out=null;return result;}
+    const rot=canvas(r===90||r===270?h:w,r===90||r===270?w:h),rd=ctx(rot);rd.translate(rot.width/2,rot.height/2);rd.rotate(r*Math.PI/180);rd.drawImage(out,-w/2,-h/2);return rot;
+  }finally{source.width=1;source.height=1;if(out){out.width=1;out.height=1;}}
+}
+/** Encoded result directly from local worker; identical engine/DOM fallback for browsers without worker canvas. */
+export async function scanRaster(blob:Blob,url:string,q:Quad,rotation:number,filter:ScanFilter,type:string,quality:number,max=MAX_EXPORT,cancelled:()=>boolean=()=>false){
+  if(!validQuad(q))throw Error("Perbaiki empat sudut sebelum menyimpan.");
+  if(cancelled())throw Error("Scan cancelled");
+  try{
+    const result=await localScannerWorker({kind:"scan",blob,q,rotation,filter,max,type,quality},cancelled);
+    if(cancelled())throw Error("Scan cancelled");
+    if(result.blob.type===type)return result;
+  }catch{if(cancelled())throw Error("Scan cancelled");}
+  const c=await scanPage(url,q,rotation,filter,max,cancelled);
+  try{const result=await toBlob(c,type,quality);if(cancelled())throw Error("Scan cancelled");return {blob:result,width:c.width,height:c.height};}
+  finally{c.width=1;c.height=1;}
 }
 /** Minimal PDF 1.4 writer: each page embeds a locally re-encoded JPEG, no metadata or text layer. */
 export type PdfImage={jpeg:Uint8Array;width:number;height:number};

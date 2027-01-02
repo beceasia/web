@@ -67,3 +67,44 @@ new address. The new SW /apps/scanner-sw.js controls /apps/scanner only with
 a separate bece-apps-scanner-shell-* cache namespace; neither worker deletes
 the other cache, intercepts other apps/API routes or stores document data.
 The Tools catalog and sitemap now point to /apps/scanner.
+
+## P0 responsive local engine (2027-01-02)
+
+The scanner now uses a single browser module Worker for local decode, resize,
+edge estimation, perspective correction, filters, rotation and encoding when
+Worker + ImageBitmap + OffscreenCanvas are supported. Immutable public assets
+`/scanner-assets/engine-v1.mjs` and `engine-worker-v1.js` are directly
+included in the exact scanner-owned precache list for both routes. Worker
+accepts memory-local Blob jobs; no file/network/storage API. Bounded job queue,
+generation/request IDs, cancellation/worker termination, 30s timeout, idle
+teardown, and DOM Canvas fallback preserve scanner functionality even if Worker
+construction, module loading or worker canvas fails. The same pure pixel engine
+runs in both paths; no new dependency, wider camera/WASM policy, or backend.
+Import/Export cancel retains working pages already imported and leaves no
+partial download. The existing native file/camera picker remains unchanged.
+
+Edge suggestions now require consistent independent contrast on all four edges,
+reject significant competing bright components, and compare multiple thresholds
+including a shadow-sensitive probe. Low-confidence, clipped, ambiguous or
+discordant results fall back to full-frame manual adjustment. Suggestions are
+not guaranteed and still need user verification. Unit corpus is reproducible:
+`node scripts/test-scanner-engine.mjs` (22 known clear synthetic quads,
+9 uncertain scenarios; accepted 22/22, worst normalized drift .00515, all 9
+manual fallback; identity/gray/BW and cooperative cancellation assertions).
+`node --experimental-strip-types scripts/test-document-scanner.mjs` remains
+valid. Synthetic 12 MP Chromium same harness: four-page import 3.755s → 2.091s
+and PDF ready 4.162s → 3.095s (1×); four-page import 8.966s → 1.565s and PDF ready
+14.812s → 5.938s at CDP 4× throttle. All four generated two-version four-page
+PDFs are byte-identical SHA256
+`f0a7255dd2ba962ac337ff4ea925c9e2064cc7276fb2b8e5512b9fb839788d76`.
+Worker instrumentation 28/28 actual successes; zero unexpected requests/errors.
+CDP CPU throttling and shared desktop Chromium do not measure physical phone
+performance, and worker scheduling may differ from main-thread throttling.
+Physical iPhone/Android installation, camera and limited-memory devices remain
+untested. HEIC, OCR, live camera permissions, and local recovery not added.
+
+**Immutable engine release rule:** change the versioned filenames and broker URL
+on any future engine/worker content change, update exact precache paths for both
+workers and their worker-import guard together, and verify offline update and
+old-scope behavior. Keep both manifest IDs/start/scope, cache ownership prefixes
+and legacy URL behavior. No document files or result blobs may enter caches.
